@@ -1,54 +1,235 @@
+# name: First Pipeline
+# # on: workflow_dispatch
+
+# on:
+#   push:
+#     branches: [main]
+#   pull_request:
+#     branches: [main]
+
+# permissions:
+#   contents: read
+  
+# jobs:
+#   build:
+#     runs-on: ubuntu-22.04
+#     steps:
+#       - uses: actions/checkout@v6.0.2
+#       - uses: actions/setup-node@v4
+#         with:
+#           node-version: 18
+#           cache: 'npm'
+#       - run: npm ci
+#       - run: npm run build
+#       - run: mv node_modules dist/
+#       - run: cp package.json dist/
+#       - uses: actions/upload-artifact@v7.0.1
+#         with:
+#           name: webapp
+#           path: dist
+#   test:
+#     runs-on: ubuntu-22.04
+#     needs: build
+#     steps:
+#       - uses: actions/checkout@v6.0.2
+#       - uses: actions/setup-node@v4
+#         with:
+#           node-version: 18
+#       - run: npm ci
+#       - run: npm test
+#       - uses: actions/upload-artifact@v7.0.1
+#         with:
+#           name: test-coverage
+#           path: coverage
+#   code_quality:
+#     runs-on: ubuntu-22.04
+#     needs: test
+#     steps:
+#       - uses: actions/checkout@v6.0.2
+#       - uses: actions/setup-node@v4
+#         with:
+#           node-version: 18
+#       - run: npm ci
+#       - run: npm run lint
+
+#   docker_build_push:
+#     runs-on: ubuntu-22.04
+#     needs: code_quality
+
+#     steps:
+#       - name: Checkout Repository
+#         uses: actions/checkout@v4
+
+#       - name: Set up Docker Buildx
+#         uses: docker/setup-buildx-action@v3
+
+#       - name: Login to Docker Hub
+#         uses: docker/login-action@v3
+#         with:
+#           username: ${{ secrets.DOCKERHUB_USERNAME }}
+#           password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+#       - name: Build and Push Docker Image
+#         uses: docker/build-push-action@v5
+#         with:
+#           context: .
+#           push: true
+#           tags: |
+#             nileshrathod17/firstpipeline:latest
+
+
+# # this deployment job will deploy the docker image to a KOPS-managed Kubernetes cluster. 
+        
+
+#   # deploy:
+#   #   name: Deploy To KOPS
+#   #   runs-on: ubuntu-22.04
+#   #   needs: docker_build_push
+
+#   #   steps:
+#   #     - name: Checkout Code
+#   #       uses: actions/checkout@v4
+
+#   #     - name: Install Kubectl
+#   #       uses: azure/setup-kubectl@v4
+#   #       with:
+#   #         version: latest
+        
+
+#   #     - name: Configure Kubeconfig
+#   #       run: |
+#   #         mkdir -p $HOME/.kube
+#   #         cat <<EOF > $HOME/.kube/config
+#   #         ${{ secrets.KUBECONFIG }}
+#   #         EOF
+#   #         chmod 600 $HOME/.kube/config
+
+#   #     - name: Verify KOPS Cluster
+#   #       run: |
+#   #         kubectl cluster-info
+#   #         kubectl get nodes
+
+#   #     - name: Deploy Application
+#   #       run: |
+#   #         kubectl apply -f ./deployment.yaml
+#   #         kubectl apply -f ./service.yaml
+
+#   #     - name: Update Image
+#   #       run: |
+#   #         kubectl set image deployment/firstpipeline \
+#   #         firstpipeline=nileshrathod17/firstpipeline
+
+#   #     - name: Wait for Rollout
+#   #       run: |
+#   #         kubectl rollout status deployment/firstpipeline --timeout=300s
+
+#   #     - name: Verify Deployment
+#   #       run: |
+#   #         kubectl get deployment
+#   #         kubectl get pods -o wide
+#   #         kubectl get svc
+
+
+          
+      
+#       # This deployment job will deploy the docker image to a Kubernetes cluster managed by ArgoCD.
+          
+#   deploy:
+#     name: Deploy Using ArgoCD
+#     runs-on: ubuntu-22.04
+#     needs: docker_build_push
+
+#     steps:
+#       - name: Install ArgoCD CLI
+#         run: |
+#           curl -sSL -o argocd \
+#           https://github.com/argoproj/argo-cd/releases/latest/download/argocd-linux-amd64
+
+#           chmod +x argocd
+#           sudo mv argocd /usr/local/bin/
+
+#       - name: Login to ArgoCD
+#         run: |
+#           argocd login ${{ secrets.ARGOCD_SERVER }} \
+#             --username ${{ secrets.ARGOCD_USERNAME }} \
+#             --password ${{ secrets.ARGOCD_PASSWORD }} \
+#             --insecure
+
+#       - name: Verify Application
+#         run: |
+#           argocd app get firstpipeline
+
+#       - name: Sync Application
+#         run: |
+#           argocd app sync firstpipeline
+
+#       - name: Wait For Healthy State
+#         run: |
+#           argocd app wait firstpipeline \
+#             --sync \
+#             --health \
+#             --timeout 300
+
+#       - name: Verify Deployment
+#         run: |
+#           argocd app get firstpipeline
+
+
+
+# New
+
+
 name: First Pipeline
-# on: workflow_dispatch
 
 on:
   push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+    branches:
+      - main
 
 permissions:
   contents: read
-  
+
 jobs:
+
   build:
     runs-on: ubuntu-22.04
+
     steps:
-      - uses: actions/checkout@v6.0.2
+      - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 18
-          cache: 'npm'
+          cache: npm
+
       - run: npm ci
       - run: npm run build
-      - run: mv node_modules dist/
-      - run: cp package.json dist/
-      - uses: actions/upload-artifact@v7.0.1
-        with:
-          name: webapp
-          path: dist
+
   test:
     runs-on: ubuntu-22.04
     needs: build
+
     steps:
-      - uses: actions/checkout@v6.0.2
+      - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 18
+
       - run: npm ci
       - run: npm test
-      - uses: actions/upload-artifact@v7.0.1
-        with:
-          name: test-coverage
-          path: coverage
+
   code_quality:
     runs-on: ubuntu-22.04
     needs: test
+
     steps:
-      - uses: actions/checkout@v6.0.2
+      - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 18
+
       - run: npm ci
       - run: npm run lint
 
@@ -57,80 +238,51 @@ jobs:
     needs: code_quality
 
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v3
 
-      - name: Login to Docker Hub
-        uses: docker/login-action@v3
+      - uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Build and Push Docker Image
-        uses: docker/build-push-action@v5
+      - uses: docker/build-push-action@v5
         with:
           context: .
           push: true
           tags: |
             nileshrathod17/firstpipeline:latest
+            nileshrathod17/firstpipeline:${{ github.sha }}
 
-
-# this deployment job will deploy the docker image to a KOPS-managed Kubernetes cluster. 
-        
-
-  deploy:
-    name: Deploy To KOPS
+  deploy_argocd:
     runs-on: ubuntu-22.04
     needs: docker_build_push
 
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Install Kubectl
-        uses: azure/setup-kubectl@v4
-        with:
-          version: latest
-        
-
-      - name: Configure Kubeconfig
+      - name: Install ArgoCD CLI
         run: |
-          mkdir -p $HOME/.kube
-          cat <<EOF > $HOME/.kube/config
-          ${{ secrets.KUBECONFIG }}
-          EOF
-          chmod 600 $HOME/.kube/config
+          curl -sSL -o argocd \
+          https://github.com/argoproj/argo-cd/releases/latest/download/argocd-linux-amd64
 
-      - name: Verify KOPS Cluster
+          chmod +x argocd
+          sudo mv argocd /usr/local/bin/
+
+      - name: Login To ArgoCD
         run: |
-          kubectl cluster-info
-          kubectl get nodes
+          argocd login ${{ secrets.ARGOCD_SERVER }} \
+          --username ${{ secrets.ARGOCD_USERNAME }} \
+          --password ${{ secrets.ARGOCD_PASSWORD }} \
+          --grpc-web \
+          --insecure
 
-      - name: Deploy Application
+      - name: Sync Application
         run: |
-          kubectl apply -f ./deployment.yaml
-          kubectl apply -f ./service.yaml
+          argocd app sync firstpipeline
 
-      - name: Update Image
+      - name: Wait For Healthy Application
         run: |
-          kubectl set image deployment/firstpipeline \
-          firstpipeline=nileshrathod17/firstpipeline
-
-      - name: Wait for Rollout
-        run: |
-          kubectl rollout status deployment/firstpipeline --timeout=300s
-
-      - name: Verify Deployment
-        run: |
-          kubectl get deployment
-          kubectl get pods -o wide
-          kubectl get svc
-
-
-          
-      
-      
-          
+          argocd app wait firstpipeline \
+          --health \
+          --sync \
+          --timeout 300
